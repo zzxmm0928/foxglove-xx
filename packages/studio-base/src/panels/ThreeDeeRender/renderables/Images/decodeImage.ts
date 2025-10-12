@@ -24,11 +24,39 @@ import { RawImage } from "@foxglove/schemas";
 import { CompressedImageTypes } from "./ImageTypes";
 import { Image as RosImage } from "../../ros";
 import { ColorModeSettings, getColorConverter } from "../colorMode";
+import { testH265Support, decodeH265ToBitmap } from "./testH265Support";
 
 export async function decodeCompressedImageToBitmap(
   image: CompressedImageTypes,
   resizeWidth?: number,
 ): Promise<ImageBitmap> {
+  // 检查是否为H.265格式
+  if (image.format.toLowerCase().includes("hevc") || image.format.toLowerCase().includes("h265")) {
+    try {
+      // 检查浏览器是否支持WebCodecs API进行H.265解码
+      const hasH265Support = await testH265Support();
+      
+      if (hasH265Support) {
+        // 使用WebCodecs API解码H.265数据
+        // 安全地获取width和height属性（如果存在）
+        const width = 'width' in image ? image.width : undefined;
+        const height = 'height' in image ? image.height : undefined;
+        return await decodeH265ToBitmap(image.data as Uint8Array, width, height);
+      } else {
+        // 回退到尝试使用createImageBitmap（可能不支持H.265）
+        console.warn("Browser does not support H.265 decoding via WebCodecs API. Falling back to createImageBitmap.");
+        const bitmapData = new Blob([image.data], { type: `video/mp4` });
+        return await createImageBitmap(bitmapData, { resizeWidth });
+      }
+    } catch (error) {
+      console.error("Error decoding H.265 image:", error);
+      // 如果H.265解码失败，尝试使用标准的createImageBitmap方法
+      const bitmapData = new Blob([image.data], { type: `video/mp4` });
+      return await createImageBitmap(bitmapData, { resizeWidth });
+    }
+  }
+  
+  // 对于非H.265格式，使用标准方法
   const bitmapData = new Blob([image.data], { type: `image/${image.format}` });
   return await createImageBitmap(bitmapData, { resizeWidth });
 }
