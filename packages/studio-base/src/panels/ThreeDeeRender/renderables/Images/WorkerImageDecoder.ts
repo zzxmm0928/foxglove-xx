@@ -5,10 +5,10 @@
 import * as Comlink from "comlink";
 
 import { ComlinkWrap } from "@foxglove/den/worker";
-import { RawImage } from "@foxglove/schemas";
+import { RawImage, CompressedImage } from "@foxglove/schemas";
 
 import type { RawImageOptions } from "./decodeImage";
-import { Image as RosImage } from "../../ros";
+import { Image as RosImage, CompressedImage as RosCompressedImage } from "../../ros";
 
 /**
  * Provides a worker that can process RawImages on a background thread.
@@ -43,6 +43,16 @@ export class WorkerImageDecoder {
     options: Partial<RawImageOptions>,
   ): Promise<ImageData> {
     return await this.#remote.decode(image, options);
+  }
+
+  /**
+   * 在WebWorker中解码压缩图像（包括H.265格式）
+   */
+  public async decodeCompressedImage(
+    image: RosCompressedImage | CompressedImage,
+    resizeWidth?: number,
+  ): Promise<ImageBitmap> {
+    return await this.#remote.decodeCompressedImage(image, resizeWidth);
   }
 
   public terminate(): void {

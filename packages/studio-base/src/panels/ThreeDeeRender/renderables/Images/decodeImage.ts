@@ -24,41 +24,49 @@ import { RawImage } from "@foxglove/schemas";
 import { CompressedImageTypes } from "./ImageTypes";
 import { Image as RosImage } from "../../ros";
 import { ColorModeSettings, getColorConverter } from "../colorMode";
-import { testH265Support, decodeH265ToBitmap } from "./testH265Support";
+// 移除之前的测试函数导入，因为我们现在使用WebWorker处理H.265解码
 
+// 导入WorkerImageDecoder以在WebWorker中处理压缩图像
+import { WorkerImageDecoder } from "./WorkerImageDecoder";
+
+let compressedImageDecoder: WorkerImageDecoder | undefined;
+
+/**
+ * 使用WebWorker解码压缩图像，避免阻塞主线程
+ */
 export async function decodeCompressedImageToBitmap(
   image: CompressedImageTypes,
   resizeWidth?: number,
 ): Promise<ImageBitmap> {
-  // 检查是否为H.265格式
-  if (image.format.toLowerCase().includes("hevc") || image.format.toLowerCase().includes("h265")) {
-    try {
-      // 检查浏览器是否支持WebCodecs API进行H.265解码
-      const hasH265Support = await testH265Support();
-      
-      if (hasH265Support) {
-        // 使用WebCodecs API解码H.265数据
-        // 安全地获取width和height属性（如果存在）
-        const width = 'width' in image ? image.width : undefined;
-        const height = 'height' in image ? image.height : undefined;
-        return await decodeH265ToBitmap(image.data as Uint8Array, width, height);
-      } else {
-        // 回退到尝试使用createImageBitmap（可能不支持H.265）
-        console.warn("Browser does not support H.265 decoding via WebCodecs API. Falling back to createImageBitmap.");
-        const bitmapData = new Blob([image.data], { type: `video/mp4` });
-        return await createImageBitmap(bitmapData, { resizeWidth });
+  try {
+    // 延迟创建Worker，避免不必要的资源消耗
+    if (!compressedImageDecoder) {
+      compressedImageDecoder = new WorkerImageDecoder();
+      // 确保在页面卸载时清理Worker
+      if (typeof window !== 'undefined') {
+        window.addEventListener('beforeunload', () => {
+          compressedImageDecoder?.terminate();
+        });
       }
-    } catch (error) {
-      console.error("Error decoding H.265 image:", error);
-      // 如果H.265解码失败，尝试使用标准的createImageBitmap方法
-      const bitmapData = new Blob([image.data], { type: `video/mp4` });
+    }
+    
+    // 在WebWorker中解码压缩图像（包括H.265格式）
+    return await compressedImageDecoder.decodeCompressedImage(image, resizeWidth);
+  } catch (error) {
+    console.error("Error decoding compressed image in worker:", error);
+    // 回退到主线程解码
+    try {
+      const mimeType = image.format.toLowerCase().includes("hevc") || 
+                       image.format.toLowerCase().includes("h265") 
+                       ? 'video/mp4' 
+                       : `image/${image.format}`;
+      const bitmapData = new Blob([image.data], { type: mimeType });
       return await createImageBitmap(bitmapData, { resizeWidth });
+    } catch (fallbackError) {
+      console.error("Fallback decoding also failed:", fallbackError);
+      throw new Error(`Failed to decode image: ${fallbackError instanceof Error ? fallbackError.message : String(fallbackError)}`);
     }
   }
-  
-  // 对于非H.265格式，使用标准方法
-  const bitmapData = new Blob([image.data], { type: `image/${image.format}` });
-  return await createImageBitmap(bitmapData, { resizeWidth });
 }
 
 export const IMAGE_DEFAULT_COLOR_MODE_SETTINGS: Required<
