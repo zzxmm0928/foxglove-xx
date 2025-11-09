@@ -71,6 +71,7 @@ import { CameraStateSettings } from "./renderables/CameraStateSettings";
 import { ImageMode } from "./renderables/ImageMode/ImageMode";
 import { MeasurementTool } from "./renderables/MeasurementTool";
 import { PublishClickTool } from "./renderables/PublishClickTool";
+import { PolygonAnnotationTool } from "./renderables/PolygonAnnotationTool";
 import { MarkerPool } from "./renderables/markers/MarkerPool";
 import {
   Header,
@@ -199,6 +200,7 @@ export class Renderer extends EventEmitter<RendererEvents> implements IRenderer 
 
   public measurementTool: MeasurementTool;
   public publishClickTool: PublishClickTool;
+  public polygonAnnotationTool: PolygonAnnotationTool;
 
   // Are we connected to a ROS data source? Normalize coordinate frames if so by
   // stripping any leading "/" prefix. See `normalizeFrameId()` for details.
@@ -347,8 +349,10 @@ export class Renderer extends EventEmitter<RendererEvents> implements IRenderer 
 
     this.measurementTool = reserved.measurementTool.init(this);
     this.publishClickTool = reserved.publishClickTool.init(this);
+    this.polygonAnnotationTool = new PolygonAnnotationTool(this);
     this.#addSceneExtension(this.measurementTool);
     this.#addSceneExtension(this.publishClickTool);
+    this.#addSceneExtension(this.polygonAnnotationTool);
 
     const aspect = renderSize.width / renderSize.height;
     switch (interfaceMode) {

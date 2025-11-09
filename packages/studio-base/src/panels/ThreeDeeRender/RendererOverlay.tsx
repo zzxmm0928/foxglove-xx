@@ -2,7 +2,7 @@
 // License, v2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
-import { Ruler20Filled, Ruler20Regular } from "@fluentui/react-icons";
+import { Ruler20Filled, Ruler20Regular, Polygon20Filled, Polygon20Regular } from "@fluentui/react-icons";
 import {
   Button,
   IconButton,
@@ -102,6 +102,8 @@ type Props = {
   onChangePublishClickType: (_: PublishClickType) => void;
   onClickMeasure: () => void;
   onClickPublish: () => void;
+  onClickAnnotation: () => void;
+  annotationActive: boolean;
   onShowTopicSettings: (topic: string) => void;
   onTogglePerspective: () => void;
   perspective: boolean;
@@ -369,6 +371,21 @@ export function RendererOverlay(props: Props): JSX.Element {
                 <div className={classes.rulerIcon}>
                   {props.measureActive ? <Ruler20Filled /> : <Ruler20Regular />}
                 </div>
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip
+              placement="left"
+              title={props.annotationActive ? "Cancel annotation" : "Annotate polygon"}
+            >
+              <IconButton
+                data-testid="annotation-button"
+                className={classes.iconButton}
+                size="small"
+                color={props.annotationActive ? "info" : "inherit"}
+                onClick={props.onClickAnnotation}
+              >
+                {props.annotationActive ? <Polygon20Filled /> : <Polygon20Regular />}
               </IconButton>
             </Tooltip>
 

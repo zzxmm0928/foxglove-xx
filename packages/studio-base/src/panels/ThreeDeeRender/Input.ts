@@ -52,6 +52,7 @@ export class Input extends EventEmitter<InputEvents> {
   #cursorCoords = new THREE.Vector2();
   #worldSpaceCursorCoords?: THREE.Vector3;
   #raycaster = new THREE.Raycaster();
+  #onContextMenu = (event: MouseEvent): void => event.preventDefault();
 
   public constructor(
     canvas: HTMLCanvasElement,
@@ -79,6 +80,8 @@ export class Input extends EventEmitter<InputEvents> {
     canvas.addEventListener("mouseup", this.#onMouseUp);
     canvas.addEventListener("click", this.#onClick);
     canvas.addEventListener("wheel", this.#onWheel);
+    // 阻止默认右键菜单
+    canvas.addEventListener("contextmenu", this.#onContextMenu);
     canvas.addEventListener("touchstart", this.#onTouchStart, { passive: false });
     canvas.addEventListener("touchend", this.#onTouchEnd, { passive: false });
     canvas.addEventListener("touchmove", this.#onTouchMove, { passive: false });
@@ -96,6 +99,7 @@ export class Input extends EventEmitter<InputEvents> {
     canvas.removeEventListener("mouseup", this.#onMouseUp);
     canvas.removeEventListener("click", this.#onClick);
     canvas.removeEventListener("wheel", this.#onWheel);
+    canvas.removeEventListener("contextmenu", this.#onContextMenu);
     canvas.removeEventListener("touchstart", this.#onTouchStart);
     canvas.removeEventListener("touchend", this.#onTouchEnd);
     canvas.removeEventListener("touchmove", this.#onTouchMove);

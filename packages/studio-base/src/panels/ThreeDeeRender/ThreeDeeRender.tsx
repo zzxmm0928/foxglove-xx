@@ -626,14 +626,41 @@ export function ThreeDeeRender(props: {
     };
   }, [renderer?.measurementTool]);
 
+  const [annotationActive, setAnnotationActive] = useState(false);
+  useEffect(() => {
+    const onStart = () => {
+      setAnnotationActive(true);
+    };
+    const onEnd = () => {
+      setAnnotationActive(false);
+    };
+    renderer?.polygonAnnotationTool.addEventListener("foxglove.annotation-start", onStart);
+    renderer?.polygonAnnotationTool.addEventListener("foxglove.annotation-end", onEnd);
+    return () => {
+      renderer?.polygonAnnotationTool.removeEventListener("foxglove.annotation-start", onStart);
+      renderer?.polygonAnnotationTool.removeEventListener("foxglove.annotation-end", onEnd);
+    };
+  }, [renderer?.polygonAnnotationTool]);
+
   const onClickMeasure = useCallback(() => {
     if (measureActive) {
       renderer?.measurementTool.stopMeasuring();
     } else {
       renderer?.measurementTool.startMeasuring();
       renderer?.publishClickTool.stop();
+      renderer?.polygonAnnotationTool.stopAnnotation();
     }
   }, [measureActive, renderer]);
+
+  const onClickAnnotation = useCallback(() => {
+    if (annotationActive) {
+      renderer?.polygonAnnotationTool.stopAnnotation();
+    } else {
+      renderer?.polygonAnnotationTool.startAnnotation();
+      renderer?.measurementTool.stopMeasuring();
+      renderer?.publishClickTool.stop();
+    }
+  }, [annotationActive, renderer]);
 
   const [publishActive, setPublishActive] = useState(false);
   useEffect(() => {
@@ -742,6 +769,7 @@ export function ThreeDeeRender(props: {
     } else {
       renderer?.publishClickTool.start();
       renderer?.measurementTool.stopMeasuring();
+      renderer?.polygonAnnotationTool.stopAnnotation();
     }
   }, [publishActive, renderer]);
 
@@ -782,7 +810,7 @@ export function ThreeDeeRender(props: {
             position: "absolute",
             top: 0,
             left: 0,
-            ...((measureActive || publishActive) && { cursor: "crosshair" }),
+            ...((measureActive || publishActive || annotationActive) && { cursor: "crosshair" }),
           }}
         />
         <RendererContext.Provider value={renderer}>
@@ -795,6 +823,8 @@ export function ThreeDeeRender(props: {
             onTogglePerspective={onTogglePerspective}
             measureActive={measureActive}
             onClickMeasure={onClickMeasure}
+            annotationActive={annotationActive}
+            onClickAnnotation={onClickAnnotation}
             canPublish={canPublish}
             publishActive={publishActive}
             onClickPublish={onClickPublish}
