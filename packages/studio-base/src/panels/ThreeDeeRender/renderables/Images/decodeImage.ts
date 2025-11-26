@@ -24,11 +24,20 @@ import { RawImage } from "@foxglove/schemas";
 import { CompressedImageTypes } from "./ImageTypes";
 import { Image as RosImage } from "../../ros";
 import { ColorModeSettings, getColorConverter } from "../colorMode";
+import { decodeH265Image, isH265Encoding } from "./decodeH265Image";
 
 export async function decodeCompressedImageToBitmap(
   image: CompressedImageTypes,
   resizeWidth?: number,
 ): Promise<ImageBitmap> {
+  // Check if this is an H265 encoded image
+  if (isH265Encoding(image.format)) {
+    // For H265, use our specialized decoder
+    const imageData = await decodeH265Image(image.data);
+    return await createImageBitmap(imageData, { resizeWidth });
+  }
+  
+  // For other formats, use the original approach
   const bitmapData = new Blob([image.data], { type: `image/${image.format}` });
   return await createImageBitmap(bitmapData, { resizeWidth });
 }
@@ -49,6 +58,10 @@ export type RawImageOptions = ColorModeSettings;
 /**
  * See also:
  * https://github.com/ros2/common_interfaces/blob/366eea24ffce6c87f8860cbcd27f4863f46ad822/sensor_msgs/include/sensor_msgs/image_encodings.hpp
+ */
+/**
+ * Decodes raw image data of various formats into RGBA8 output.
+ * For H265 encoded images, use decodeH265Image instead as it requires async processing.
  */
 export function decodeRawImage(
   image: RosImage | RawImage,

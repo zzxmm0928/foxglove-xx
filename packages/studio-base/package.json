@@ -13,6 +13,10 @@
   },
   "homepage": "https://foxglove.dev/",
   "main": "src/index",
+  "dependencies": {
+    "@ffmpeg/ffmpeg": "^0.12.10",
+    "@ffmpeg/core": "^0.12.6"
+  },
   "devDependencies": {
     "@emotion/cache": "11.11.0",
     "@emotion/react": "11.11.3",
